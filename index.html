@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>02 — Anniversary Archive</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tone.js untuk sintesis audio ambient lembut tanpa file eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <!-- Google Fonts: Hanya menggunakan Inter (Neo-Grotesque Swiss Sans-Serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Konfigurasi Tailwind Custom -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
+                    },
+                    colors: {
+                        crimson: {
+                            DEFAULT: '#D92323',
+                            50: '#FCEEEE',
+                            100: '#F9D8D8',
+                            200: '#F2A3A3',
+                            500: '#D92323',
+                            600: '#BC1A1A',
+                            700: '#941414',
+                            800: '#6E0F0F',
+                            900: '#470909',
+                        },
+                        paper: '#FAF3F3',
+                        ink: '#121010',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Tekstur kertas editorial halus seperti pada majalah cetak */
+        .paper-grain {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
+            background-size: 24px 24px;
+        }
+
+        /* Utilitas 3D Flip Card Minimalis */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Canvas partikel cahaya ambient ultra-minimalis */
+        #ambient-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 35;
+        }
+
+        /* Garis lipatan tengah buku/majalah editorial pada layar desktop */
+        @media (min-width: 1024px) {
+            .editorial-spine {
+                box-shadow: inset -18px 0 32px -24px rgba(0, 0, 0, 0.35);
+            }
+            .editorial-spine-right {
+                box-shadow: inset 18px 0 32px -24px rgba(0, 0, 0, 0.35);
+            }
+        }
+
+        /* Custom Scrollbar Minimalis */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #941414;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FAF3F3;
+        }
+    </style>
+</head>
+<body class="bg-crimson text-paper font-sans antialiased selection:bg-paper selection:text-crimson overflow-x-hidden relative paper-grain">
+
+    <!-- Canvas Ambient Minimalis (Partikel Cahaya Halus) -->
+    <canvas id="ambient-canvas"></canvas>
+
+    <!-- Notifikasi Minimalis Pengganti alert() -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-3">
+        <div class="bg-ink text-paper px-5 py-3.5 border border-paper/20 shadow-2xl text-xs uppercase tracking-[0.15em] font-medium flex items-center gap-3">
+            <span class="w-1.5 h-1.5 rounded-full bg-crimson-500 inline-block"></span>
+            <span id="toast-text">Notifikasi sistem</span>
+        </div>
+    </div>
+
+    <!-- LAYAR PEMBUKA (EDITORIAL COVER GATE) -->
+    <div id="welcome-gate" class="fixed inset-0 z-50 bg-crimson paper-grain flex flex-col justify-between p-6 sm:p-12 transition-all duration-700">
+        <!-- Header Cover -->
+        <div class="flex items-start justify-between text-xs tracking-[0.18em] uppercase text-paper/80 font-medium border-b border-paper/20 pb-4">
+            <div>
+                <p>Anniversary Archive</p>
+                <p class="text-paper/60 mt-0.5">Extra Issue — Vol. 02</p>
+            </div>
+            <div class="text-right">
+                <p id="gate-date-label">15.12.2026</p>
+                <p class="text-paper/60 mt-0.5">Private Edition</p>
+            </div>
+        </div>
+
+        <!-- Tipografi Monumental Tengah -->
+        <div class="my-auto py-8 max-w-4xl">
+            <p class="text-xs uppercase tracking-[0.25em] text-paper/75 mb-4 font-medium">Sebuah Arsip Perjalanan Dua Tahun</p>
+            <h1 class="text-6xl sm:text-8xl md:text-9xl font-bold tracking-tighter leading-[0.88] text-paper uppercase">
+                DUA<br>TAHUN<br>KITA.
+            </h1>
+            <p class="mt-8 max-w-md text-sm sm:text-base text-paper/85 leading-relaxed font-normal">
+                730 hari yang dirangkum dalam ruang minimalis. Nyalakan audio untuk pengalaman membaca yang lebih intim.
+            </p>
+        </div>
+
+        <!-- Footer Cover & Tombol Masuk -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-paper/20 pt-6">
+            <span class="text-xs uppercase tracking-[0.2em] text-paper/70">Untuk Kamu, Sepenuhnya</span>
+            <button id="btn-open-experience" class="px-8 py-4 bg-paper text-crimson hover:bg-white font-semibold text-xs uppercase tracking-[0.22em] transition-all duration-300 active:scale-[0.98] cursor-pointer text-center">
+                Buka Edisi Ini —&gt;
+            </button>
+        </div>
+    </div>
+
+    <!-- NAVIGASI ATAS SWISS GRID -->
+    <header class="sticky top-0 z-30 bg-crimson/95 backdrop-blur-md border-b border-paper/20">
+        <div class="max-w-7xl mx-auto px-5 sm:px-10 h-14 flex items-center justify-between text-xs uppercase tracking-[0.16em]">
+            <a href="#spread-intro" class="font-semibold text-paper flex items-center gap-3">
+                <span class="text-paper/60">02</span>
+                <span id="nav-couple-names">Aku &amp; Kamu</span>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-8 text-paper/75 font-medium">
+                <a href="#spread-intro" class="hover:text-paper transition-colors">01. Introduksi</a>
+                <a href="#timeline" class="hover:text-paper transition-colors">02. Arsip Foto</a>
+                <a href="#reasons" class="hover:text-paper transition-colors">03. 24 Alasan</a>
+                <a href="#vouchers" class="hover:text-paper transition-colors">04. Akses</a>
+                <a href="#letter" class="hover:text-paper transition-colors">05. Surat</a>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <button id="btn-toggle-music" class="text-paper/80 hover:text-paper font-medium transition-colors cursor-pointer py-1.5 px-2.5 border border-paper/25">
+                    <span id="music-label">Audio: Off</span>
+                </button>
+                <button id="btn-open-settings" class="bg-paper text-crimson hover:bg-white font-semibold py-1.5 px-3.5 transition-colors cursor-pointer">
+                    Edit Data
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="relative z-10">
+
+        <!-- 1. EDITORIAL SPREAD HERO (TERINSPIRASI LANGSUNG DARI LAYOUT CA / NA / DA) -->
+        <section id="spread-intro" class="border-b border-paper/20">
+            <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2">
+                
+                <!-- Halaman Kiri Spread -->
+                <div class="p-6 sm:p-10 lg:p-14 border-b lg:border-b-0 lg:border-r border-paper/20 editorial-spine flex flex-col justify-between min-h-[78vh]">
+                    <!-- Micro Header Kiri -->
+                    <div class="flex justify-between items-start text-xs tracking-[0.12em] text-paper/80 font-medium mb-12">
+                        <div>
+                            <p>LoveArchive</p>
+                            <p class="text-paper/60">Extra Issue</p>
+                        </div>
+                        <div class="text-right lg:text-left">
+                            <p>Introduction</p>
+                            <p class="text-paper/60">Edition 02</p>
+                        </div>
+                    </div>
+
+                    <!-- Grid Tipografi Raksasa + Kolom Teks Editorial -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-8 items-end my-auto">
+                        <!-- Stacked Monumental Typography -->
+                        <div class="sm:col-span-6 select-none">
+                            <div class="text-[5.5rem] sm:text-[6.5rem] xl:text-[7.5rem] font-bold leading-[0.86] tracking-tighter text-paper uppercase">
+                                DU<br>A.<br>02
+                            </div>
+                        </div>
+
+                        <!-- Kolom Teks Narasi Editorial -->
+                        <div class="sm:col-span-6 space-y-4 text-xs sm:text-[13px] leading-[1.65] text-paper/90 font-normal">
+                            <p>
+                                Dua tahun terakhir, dimulai dari <span id="display-start-date" class="underline underline-offset-4 font-semibold text-paper">15 Desember 2024</span>, perjalanan ini bukan sekadar hitungan kalender, tapi kumpulan ngambek sampai larut malam, tatapan yang saling maafin, dan tempat yang gak pernah salah untuk pulang.
+                            </p>
+                            <p class="text-paper/75">
+                                Untuk <span id="hero-partner-name" class="text-paper font-semibold">Iola</span>, Dibaca ya.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Footer Halaman Kiri -->
+                    <div class="pt-12 mt-8 border-t border-paper/15 flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-paper/60">
+                        <span>Page 01 — The Narrative</span>
+                        <a href="#timeline" class="text-paper hover:underline">Scroll ↓</a>
+                    </div>
+                </div>
+
+                <!-- Halaman Kanan Spread -->
+                <div class="p-6 sm:p-10 lg:p-14 editorial-spine-right flex flex-col justify-between min-h-[78vh]">
+                    <!-- Micro Header Kanan -->
+                    <div class="flex justify-between items-start text-xs tracking-[0.12em] text-paper/80 font-medium mb-12">
+                        <p>Chronometer &amp; Reflection</p>
+                        <p class="text-paper/60">730+ Days</p>
+                    </div>
+
+                    <!-- Live Relationship Counter (Presisi Swiss Grid) -->
+                    <div class="my-auto space-y-10">
+                        <div>
+                            <p class="text-[11px] uppercase tracking-[0.22em] text-paper/70 mb-4">Durasi Kebersamaan Real-Time</p>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-l border-paper/25">
+                                <div class="p-4 sm:p-5 border-r border-b border-paper/25">
+                                    <div id="count-days" class="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-paper">730</div>
+                                    <div class="text-[10px] uppercase tracking-[0.2em] text-paper/70 mt-1.5">Hari</div>
+                                </div>
+                                <div class="p-4 sm:p-5 border-r border-b border-paper/25">
+                                    <div id="count-hours" class="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-paper">00</div>
+                                    <div class="text-[10px] uppercase tracking-[0.2em] text-paper/70 mt-1.5">Jam</div>
+                                </div>
+                                <div class="p-4 sm:p-5 border-r border-b border-paper/25">
+                                    <div id="count-minutes" class="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-paper">00</div>
+                                    <div class="text-[10px] uppercase tracking-[0.2em] text-paper/70 mt-1.5">Menit</div>
+                                </div>
+                                <div class="p-4 sm:p-5 border-r border-b border-paper/25">
+                                    <div id="count-seconds" class="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-paper">00</div>
+                                    <div class="text-[10px] uppercase tracking-[0.2em] text-paper/70 mt-1.5">Detik</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dua Kolom Esai Singkat (Meniru Kolom Kanan Gambar Referensi) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs sm:text-[13px] leading-[1.65] text-paper/85">
+                            <p>
+                                Begitu banyak identitas kita hari ini yang terbentuk dari hal-hal kecil yang kita bagi bersama. Dari tawa paling lepas hingga diam yang tidak pernah terasa canggung, setiap momen menjadi penanda betapa berharganya kehadiranmu.
+                            </p>
+                            <p>
+                                Dua tahun hanyalah bab pembuka. Di balik setiap angka yang terus berjalan di atas, ada komitmen untuk terus memilih satu sama lain—hari ini, esok, dan di setiap musim yang akan datang.
+                            </p>
+                        </div>
+
+                        <!-- Aksi Minimalis -->
+                        <div class="pt-2 flex flex-wrap items-center gap-4">
+                            <button id="btn-celebrate" class="px-6 py-3.5 bg-paper text-crimson hover:bg-white text-xs font-semibold uppercase tracking-[0.2em] transition-all active:scale-[0.98] cursor-pointer">
+                                Kirim Sinyal Hangat
+                            </button>
+                            <a href="#letter" class="px-6 py-3.5 border border-paper/35 hover:border-paper text-paper text-xs font-medium uppercase tracking-[0.2em] transition-colors">
+                                Baca Surat Rahasia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Footer Halaman Kanan -->
+                    <div class="pt-12 mt-8 border-t border-paper/15 flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-paper/60">
+                        <span>Page 02 — Continuity</span>
+                        <span>2024 — 2026</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 2. ARSIP KENANGAN (TIMELINE VISUAL) -->
+        <section id="timeline" class="py-20 sm:py-28 px-5 sm:px-10 border-b border-paper/20">
+            <div class="max-w-7xl mx-auto">
+                <!-- Header Section Swiss -->
+                <div class="flex flex-col md:flex-row md:items-end justify-between pb-8 mb-12 border-b border-paper/20 gap-6">
+                    <div>
+                        <p class="text-xs uppercase tracking-[0.22em] text-paper/70 mb-2">Section 02 — Visual Index</p>
+                        <h2 class="text-3xl sm:text-5xl font-bold tracking-tight uppercase">Arsip Momen Pilihan</h2>
+                    </div>
+                    <p class="max-w-sm text-xs sm:text-sm text-paper/80 leading-relaxed">
+                        Empat titik waktu yang paling membekas selama dua tahun perjalanan. Pilih bingkai untuk membuka catatan lengkapnya.
+                    </p>
+                </div>
+
+                <!-- Grid 4 Bingkai Editorial -->
+                <div id="memories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <!-- Di-render secara dinamis oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 24 BULAN, 24 ALASAN (MATRIKS INTERAKTIF) -->
+        <section id="reasons" class="py-20 sm:py-28 px-5 sm:px-10 bg-ink text-paper border-b border-paper/15">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row md:items-end justify-between pb-8 mb-12 border-b border-paper/15 gap-6">
+                    <div>
+                        <p class="text-xs uppercase tracking-[0.22em] text-crimson-200 mb-2">Section 03 — 24 Months Matrix</p>
+                        <h2 class="text-3xl sm:text-5xl font-bold tracking-tight uppercase">24 Bulan, 24 Alasan</h2>
+                        <p class="text-xs sm:text-sm text-paper/70 mt-3 max-w-lg leading-relaxed">
+                            Satu catatan untuk setiap bulan yang telah kita lalui. Sentuh nomor bulan untuk membalik kartu dan membaca isinya.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button id="btn-random-reason" class="px-5 py-3 border border-paper/30 hover:border-paper text-paper text-xs uppercase tracking-[0.18em] font-medium transition-colors cursor-pointer">
+                            Buka Acak
+                        </button>
+                        <button id="btn-reveal-all" class="px-5 py-3 bg-crimson text-paper hover:bg-crimson-600 text-xs uppercase tracking-[0.18em] font-semibold transition-colors cursor-pointer">
+                            Buka Semua
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid 24 Kartu Minimalis -->
+                <div id="reasons-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                    <!-- Di-render secara dinamis oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. HAK ISTIMEWA & VOUCHER (EDITORIAL PASSES) -->
+        <section id="vouchers" class="py-20 sm:py-28 px-5 sm:px-10 border-b border-paper/20">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row md:items-end justify-between pb-8 mb-12 border-b border-paper/20 gap-6">
+                    <div>
+                        <p class="text-xs uppercase tracking-[0.22em] text-paper/70 mb-2">Section 04 — Special Privileges</p>
+                        <h2 class="text-3xl sm:text-5xl font-bold tracking-tight uppercase">Akses Tanpa Batas</h2>
+                    </div>
+                    <p class="max-w-sm text-xs sm:text-sm text-paper/80 leading-relaxed">
+                        Tiga kartu hak istimewa untuk merayakan tahun kedua. Aktifkan kapan pun kamu menginginkannya.
+                    </p>
+                </div>
+
+                <div id="vouchers-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Di-render secara dinamis oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. SURAT RAHASIA (SEALED EDITORIAL DOSSIER) -->
+        <section id="letter" class="py-24 sm:py-32 px-5 sm:px-10">
+            <div class="max-w-3xl mx-auto">
+                <div class="text-center mb-12">
+                    <p class="text-xs uppercase tracking-[0.25em] text-paper/70 mb-2">Section 05 — Confidential</p>
+                    <h2 class="text-3xl sm:text-5xl font-bold tracking-tight uppercase">Catatan Personal</h2>
+                </div>
+
+                <!-- Wrapper Amplop / Dossier Minimalis -->
+                <div id="envelope-wrapper">
+                    <!-- State Tertutup -->
+                    <div id="envelope-closed" class="border border-paper/35 bg-crimson-600/40 backdrop-blur-sm p-8 sm:p-14 transition-all duration-500 cursor-pointer hover:border-paper group">
+                        <div class="flex justify-between items-center text-[11px] uppercase tracking-[0.2em] text-paper/70 border-b border-paper/20 pb-4 mb-10">
+                            <span>Document No. 02-INT</span>
+                            <span>Status: Sealed</span>
+                        </div>
+
+                        <div class="py-8 text-center">
+                            <p class="text-xs uppercase tracking-[0.22em] text-paper/75 mb-2">Ditujukan Kepada</p>
+                            <h3 id="envelope-to" class="text-3xl sm:text-5xl font-bold tracking-tight uppercase text-paper mb-10">Sayang</h3>
+                            
+                            <button id="btn-open-letter" class="inline-flex items-center gap-4 px-8 py-4 bg-paper text-crimson group-hover:bg-white font-semibold text-xs uppercase tracking-[0.22em] transition-all cursor-pointer">
+                                <span>Buka Segel Surat</span>
+                                <span>+</span>
+                            </button>
+                        </div>
+
+                        <div class="flex justify-between items-center text-[11px] uppercase tracking-[0.2em] text-paper/60 border-t border-paper/20 pt-4 mt-10">
+                            <span>Private Correspondence</span>
+                            <span>Tap to Unseal</span>
+                        </div>
+                    </div>
+
+                    <!-- State Terbuka (Kertas Surat Editorial) -->
+                    <div id="envelope-opened" class="hidden bg-paper text-ink p-8 sm:p-14 shadow-2xl transition-all duration-500">
+                        <div class="flex items-start justify-between border-b border-ink/15 pb-6 mb-8">
+                            <div>
+                                <p class="text-[11px] uppercase tracking-[0.22em] text-crimson font-semibold">15 Desember — Tahun Kedua</p>
+                                <h3 id="letter-heading" class="text-2xl sm:text-4xl font-bold tracking-tight text-ink mt-2">Selamat 2 Tahun, Iola</h3>
+                            </div>
+                            <button id="btn-close-letter" class="text-xs uppercase tracking-[0.15em] text-ink/60 hover:text-ink px-3 py-1.5 border border-ink/20 transition-colors cursor-pointer">
+                                Tutup
+                            </button>
+                        </div>
+
+                        <div id="letter-content" class="space-y-5 text-ink/85 leading-[1.8] text-sm sm:text-base whitespace-pre-line font-normal">
+                            <!-- Isi surat di-render dari state -->
+                        </div>
+
+                        <div class="mt-12 pt-8 border-t border-ink/15 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+                            <div>
+                                <p class="text-[11px] uppercase tracking-[0.2em] text-ink/50">Dengan seluruh rasa,</p>
+                                <p id="letter-sender" class="text-xl sm:text-2xl font-bold tracking-tight text-crimson mt-1">Aku</p>
+                            </div>
+                            <button id="btn-letter-hearts" class="px-6 py-3 bg-ink text-paper hover:bg-crimson text-xs uppercase tracking-[0.2em] font-semibold transition-colors cursor-pointer">
+                                Kirim Peluk Hangat
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER MINIMALIS -->
+    <footer class="py-10 px-5 sm:px-10 border-t border-paper/20 text-xs uppercase tracking-[0.18em] text-paper/70">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>Archival Issue No. 02 — Two Years Together</p>
+            <p class="text-paper/50">Designed for You</p>
+        </div>
+    </footer>
+
+    <!-- MODAL DETAIL KENANGAN -->
+    <div id="memory-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-ink/85 backdrop-blur-sm">
+        <div class="bg-paper text-ink max-w-2xl w-full overflow-hidden shadow-2xl border border-paper/20">
+            <div class="relative aspect-[16/10] bg-ink flex items-center justify-center">
+                <img id="modal-mem-img" src="" alt="Arsip Foto" class="w-full h-full object-cover">
+                <div id="modal-mem-question" class="hidden w-full h-full items-center justify-center bg-ink text-paper text-8xl sm:text-9xl font-bold select-none">?</div>
+                <button id="btn-close-mem-modal" class="absolute top-4 right-4 px-3.5 py-2 bg-ink/80 text-paper hover:bg-crimson text-xs uppercase tracking-[0.18em] font-semibold transition-colors cursor-pointer">
+                    Tutup [X]
+                </button>
+            </div>
+            <div class="p-6 sm:p-10">
+                <div class="flex items-center justify-between text-xs uppercase tracking-[0.2em] text-crimson font-semibold mb-2">
+                    <span id="modal-mem-index">FIG. 01</span>
+                    <span id="modal-mem-date">Tanggal</span>
+                </div>
+                <h3 id="modal-mem-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-ink mb-4">Judul Kenangan</h3>
+                <p id="modal-mem-desc" class="text-ink/80 text-sm sm:text-base leading-relaxed">Deskripsi lengkap kenangan.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT DATA / PERSONALISASI -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-ink/85 backdrop-blur-sm">
+        <div class="bg-paper text-ink max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="px-6 py-5 border-b border-ink/15 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] uppercase tracking-[0.22em] text-crimson font-semibold">Configuration</p>
+                    <h3 class="text-xl font-bold tracking-tight text-ink">Edit Data &amp; Foto Kenangan</h3>
+                </div>
+                <button id="btn-close-settings" class="text-xs uppercase tracking-[0.15em] text-ink/60 hover:text-ink px-3 py-1.5 border border-ink/20 cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-6 text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase tracking-[0.15em] font-semibold text-ink/75 mb-2">Nama Kamu</label>
+                        <input type="text" id="input-my-name" class="w-full px-3.5 py-2.5 bg-white border border-ink/25 focus:outline-none focus:border-crimson text-ink" placeholder="Contoh: Aku">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase tracking-[0.15em] font-semibold text-ink/75 mb-2">Nama Pasangan</label>
+                        <input type="text" id="input-partner-name" class="w-full px-3.5 py-2.5 bg-white border border-ink/25 focus:outline-none focus:border-crimson text-ink" placeholder="Contoh: Iola">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs uppercase tracking-[0.15em] font-semibold text-ink/75 mb-2">Tanggal Jadian</label>
+                    <input type="date" id="input-start-date" class="w-full px-3.5 py-2.5 bg-white border border-ink/25 focus:outline-none focus:border-crimson text-ink">
+                </div>
+
+                <div>
+                    <label class="block text-xs uppercase tracking-[0.15em] font-semibold text-ink/75 mb-2">Isi Surat Personal</label>
+                    <textarea id="input-letter-body" rows="5" class="w-full px-3.5 py-2.5 bg-white border border-ink/25 focus:outline-none focus:border-crimson text-ink leading-relaxed"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs uppercase tracking-[0.15em] font-semibold text-ink/75 mb-2">Ganti Foto Kenangan (Upload File atau Paste Link URL)</label>
+                    <div id="photo-upload-list" class="space-y-3">
+                        <!-- Input foto tiap milestone di-render dinamis -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-ink/15 bg-white flex flex-wrap items-center justify-between gap-3">
+                <button id="btn-download-html" class="px-4 py-2.5 border border-ink/25 hover:border-ink text-ink text-xs uppercase tracking-[0.15em] font-semibold cursor-pointer">
+                    Unduh File HTML
+                </button>
+                <div class="flex items-center gap-3">
+                    <button id="btn-cancel-settings" class="px-4 py-2.5 text-ink/70 hover:text-ink text-xs uppercase tracking-[0.15em] font-medium cursor-pointer">Batal</button>
+                    <button id="btn-save-settings" class="px-6 py-2.5 bg-crimson hover:bg-crimson-600 text-paper text-xs uppercase tracking-[0.18em] font-semibold cursor-pointer">Simpan Perubahan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT INTERAKTIF -->
+    <script>
+        /**
+         * Konversi tautan Google Drive menjadi URL gambar langsung yang bisa dimuat elemen <img>
+         */
+        function normalizeImageUrl(url) {
+            if (!url || typeof url !== 'string') return '';
+            const trimmed = url.trim();
+            const driveFileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (driveFileMatch && driveFileMatch[1]) {
+                return `https://drive.google.com/thumbnail?id=${driveFileMatch[1]}&sz=w1600`;
+            }
+            const driveOpenMatch = trimmed.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+            if (driveOpenMatch && driveOpenMatch[1]) {
+                return `https://drive.google.com/thumbnail?id=${driveOpenMatch[1]}&sz=w1600`;
+            }
+            return trimmed;
+        }
+
+        /**
+         * State Utama Aplikasi — Edisi Editorial Minimalis
+         */
+        const appState = {
+            myName: "Aku",
+            partnerName: "Iola",
+            startDate: "2024-12-15",
+            letterBody: `Dua tahun ternyata berjalan secepat ini. Rasanya baru kemarin kita masih saling menebak isi pikiran masing-masing, dan hari ini kamu sudah menjadi bagian paling alami dari setiap hariku.\n\nTerima kasih sudah tetap tenang di saat keadaan tidak selalu mudah, terima kasih sudah mendengarkan tanpa menghakimi, dan terima kasih sudah menjadi ruang paling jujur tempat aku bisa menjadi diriku sendiri.\n\nUntuk tahun kedua dan segala bab yang masih menunggu di depan: mari terus berjalan pelan, saling menjaga, dan merayakan hal-hal sederhana bersama.`,
+            memories: [
+                {
+                    id: "mem-1",
+                    index: "FIG. 01",
+                    date: "15 DESEMBER 2024",
+                    title: "Titik Awal",
+                    shortDesc: "Hari pertama semuanya resmi dimulai tanpa banyak rencana.",
+                    fullDesc: "Hari ketika dua jalur yang berbeda akhirnya sepakat berjalan beriringan. Tidak ada skenario rumit, hanya percakapan yang mengalir dan keyakinan bahwa ini adalah awal dari sesuatu yang layak dijaga.",
+                    image: "https://drive.google.com/file/d/13JFhUYZs560V1uvKhmX-Fg4Fza2yim-w/view?usp=sharing",
+                    isQuestionMark: false
+                },
+                {
+                    id: "mem-2",
+                    index: "FIG. 02",
+                    date: "PERTENGAHAN 2025",
+                    title: "Ritme Kita",
+                    shortDesc: "Menemukan frekuensi yang pas di antara kesibukan masing-masing.",
+                    fullDesc: "Momen-momen sederhana di sela hari yang padat. Dari obrolan larut malam sampai cara kita saling memahami bahkan lewat diam yang paling singkat.",
+                    image: "https://drive.google.com/file/d/1U5gWY7lGdI-qdheT4gvfy5xxbr7ZBonH/view?usp=sharing",
+                    isQuestionMark: false
+                },
+                {
+                    id: "mem-3",
+                    index: "FIG. 03",
+                    date: "15 DESEMBER 2025",
+                    title: "365 Hari Pertama",
+                    shortDesc: "Satu putaran penuh melewati tawa, ngambek, dan saling memaafkan.",
+                    fullDesc: "Genap satu tahun pertama kita belajar bahwa hubungan bukan tentang selalu sependapat, melainkan tentang selalu memilih kembali pulang ke orang yang sama setelah perdebatan selesai.",
+                    image: "https://drive.google.com/file/d/1XF6k3peyCg8PaAm68ikzZM1M2mrXRZgt/view?usp=sharing",
+                    isQuestionMark: false
+                },
+                {
+                    id: "mem-4",
+                    index: "FIG. 04",
+                    date: "15 DESEMBER 2026 — SETERUSNYA",
+                    title: "Bab Kedua",
+                    shortDesc: "Halaman kosong yang masih menunggu untuk kita tulis bersama.",
+                    fullDesc: "Belum ada foto untuk bab ini karena cerita terbaiknya masih berada di depan kita. Tempat-tempat baru, rencana baru, dan hari-hari biasa yang akan tetap terasa istimewa selama ada kamu.",
+                    image: "",
+                    isQuestionMark: true
+                }
+            ],
+            reasons: [
+                "Cara kamu tetap sabar bahkan saat hariku sedang berantakan.",
+                "Tatapanmu yang selalu berhasil meredakan suasana setelah kita berdebat.",
+                "Kejujuranmu dalam menyampaikan apa yang kamu rasakan tanpa berpura-pura.",
+                "Tawa lepasmu yang selalu menular dan mengubah suasana ruangan.",
+                "Perhatianmu pada detail-detail kecil yang sering aku lewatkan.",
+                "Rasa aman setiap kali aku bercerita tentang hal paling rapuh sekalipun.",
+                "Cara kamu mendengarkan dengan penuh kehadiran, bukan sekadar menunggu giliran bicara.",
+                "Keteguhanmu saat mengejar hal-hal yang kamu yakini.",
+                "Kehangatan sederhana saat kita menghabiskan waktu tanpa melakukan apa-apa.",
+                "Sifat dewasa yang muncul di saat situasi membutuhkan ketenangan.",
+                "Cara kamu memaafkan dan tidak pernah menyimpan dendam berlarut-larut.",
+                "Percakapan tengah malam kita yang selalu terasa terlalu singkat.",
+                "Dukunganmu yang tidak pernah menuntut, tapi selalu menguatkan.",
+                "Cara kamu membuat tempat biasa terasa seperti rumah yang paling nyaman.",
+                "Keberanianmu untuk tumbuh dan belajar bersama di setiap fase hubungan ini.",
+                "Selera humormu yang hanya kita berdua yang mengerti.",
+                "Ketulusanmu saat peduli pada orang-orang di sekitarmu.",
+                "Cara kamu tetap memilih bertahan ketika keadaan sedang tidak ideal.",
+                "Ketenangan yang aku rasakan setiap kali menggenggam tanganmu.",
+                "Cara kamu menghargai prosesku tanpa pernah membandingkan dengan orang lain.",
+                "Kehadiranmu yang membuat hari-hari biasa menjadi layak dikenang.",
+                "Sisi lembutmu yang hanya kamu tunjukkan di ruang paling dekat kita.",
+                "Keyakinan yang kamu berikan bahwa masa depan terasa lebih ringan jika dijalani berdua.",
+                "Karena dua tahun bersamamu membuktikan bahwa kamu adalah pilihan terbaikku."
+            ],
+            vouchers: [
+                {
+                    id: "pass-01",
+                    code: "PRIVILEGE 01",
+                    title: "Malam Tanpa Rencana",
+                    desc: "Bebas memilih restoran, rute perjalanan, dan musik sepanjang malam tanpa perdebatan.",
+                    claimed: false
+                },
+                {
+                    id: "pass-02",
+                    code: "PRIVILEGE 02",
+                    title: "Kartu Bebas Ngambek",
+                    desc: "Satu kali hak istimewa untuk langsung berdamai dan mendapat pelukan tanpa perlu banyak penjelasan.",
+                    claimed: false
+                },
+                {
+                    id: "pass-03",
+                    code: "PRIVILEGE 03",
+                    title: "24 Jam Waktu Penuh",
+                    desc: "Satu hari penuh tanpa gangguan pekerjaan atau layar ponsel, sepenuhnya didedikasikan untuk kita berdua.",
+                    claimed: false
+                }
+            ]
+        };
+
+        /**
+         * Utilitas Notifikasi Toast (Pengganti alert)
+         */
+        let toastTimer = null;
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const textEl = document.getElementById('toast-text');
+            if (!container || !textEl) return;
+
+            textEl.textContent = message;
+            container.classList.remove('opacity-0', 'translate-y-3');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', 'translate-y-3');
+            }, 3200);
+        }
+
+        /**
+         * Format Tanggal Indonesia untuk tampilan editorial
+         */
+        function formatIndoDate(dateStr) {
+            try {
+                const parts = dateStr.split('-');
+                if (parts.length !== 3) return dateStr;
+                const months = [
+                    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+                ];
+                const day = parseInt(parts[2], 10);
+                const monthName = months[parseInt(parts[1], 10) - 1] || parts[1];
+                const year = parts[0];
+                return `${day} ${monthName} ${year}`;
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        /**
+         * Sintesis Audio Ambient Minimalis dengan Tone.js
+         */
+        let isMusicPlaying = false;
+        let ambientSynth = null;
+        let ambientLoop = null;
+
+        async function toggleAmbientMusic(forceStart = false) {
+            const label = document.getElementById('music-label');
+            try {
+                if (typeof Tone === 'undefined') {
+                    showToast('Modul audio tidak tersedia');
+                    return;
+                }
+
+                if (isMusicPlaying && !forceStart) {
+                    if (ambientLoop) ambientLoop.stop();
+                    Tone.Transport.stop();
+                    isMusicPlaying = false;
+                    if (label) label.textContent = 'Audio: Off';
+                    showToast('Audio ambient dimatikan');
+                    return;
+                }
+
+                if (isMusicPlaying && forceStart) return;
+
+                await Tone.start();
+
+                if (!ambientSynth) {
+                    const reverb = new Tone.Reverb({ decay: 6, wet: 0.65 }).toDestination();
+                    ambientSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: {
+                            attack: 1.4,
+                            decay: 1.2,
+                            sustain: 0.4,
+                            release: 3.5
+                        },
+                        volume: -16
+                    }).connect(reverb);
+
+                    const chords = [
+                        ['F3', 'A3', 'C4', 'E4'],
+                        ['D3', 'F3', 'A3', 'C4'],
+                        ['Bb2', 'D3', 'F3', 'A3'],
+                        ['C3', 'E3', 'G3', 'B3']
+                    ];
+                    let step = 0;
+
+                    ambientLoop = new Tone.Loop((time) => {
+                        const chord = chords[step % chords.length];
+                        ambientSynth.triggerAttackRelease(chord, '2m', time);
+                        step++;
+                    }, '2m');
+                }
+
+                ambientLoop.start(0);
+                Tone.Transport.start();
+                isMusicPlaying = true;
+                if (label) label.textContent = 'Audio: On';
+                if (!forceStart) showToast('Audio ambient dinyalakan');
+            } catch (err) {
+                console.warn('Audio init skipped:', err);
+            }
+        }
+
+        /**
+         * Penghitung Waktu Real-Time sejak tanggal jadian
+         */
+        function updateCounter() {
+            const start = new Date(`${appState.startDate}T00:00:00`);
+            const now = new Date();
+            const diff = Math.max(0, now.getTime() - start.getTime());
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((diff / 1000 / 60) % 60);
+            const seconds = Math.floor((diff / 1000) % 60);
+
+            const elDays = document.getElementById('count-days');
+            const elHours = document.getElementById('count-hours');
+            const elMinutes = document.getElementById('count-minutes');
+            const elSeconds = document.getElementById('count-seconds');
+
+            if (elDays) elDays.textContent = String(days);
+            if (elHours) elHours.textContent = String(hours).padStart(2, '0');
+            if (elMinutes) elMinutes.textContent = String(minutes).padStart(2, '0');
+            if (elSeconds) elSeconds.textContent = String(seconds).padStart(2, '0');
+        }
+
+        /**
+         * Render 4 Bingkai Arsip Momen
+         */
+        function renderMemories() {
+            const grid = document.getElementById('memories-grid');
+            if (!grid) return;
+
+            grid.innerHTML = appState.memories.map((mem, idx) => {
+                const imgSrc = normalizeImageUrl(mem.image);
+                const visualBlock = mem.isQuestionMark || !imgSrc
+                    ? `<div class="w-full h-full bg-ink flex items-center justify-center text-paper text-7xl sm:text-8xl font-bold select-none group-hover:scale-105 transition-transform duration-500">?</div>`
+                    : `<img src="${imgSrc}" alt="${mem.title}" onerror="this.onerror=null;this.src='https://placehold.co/800x1000/121010/FAF3F3?text=${encodeURIComponent(mem.index)}';" class="w-full h-full object-cover grayscale-[20%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700">`;
+
+                return `
+                    <article data-mem-idx="${idx}" class="memory-card group cursor-pointer flex flex-col justify-between border border-paper/25 bg-crimson-600/30 hover:border-paper transition-colors">
+                        <div>
+                            <div class="px-4 py-3 border-b border-paper/20 flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-paper/75">
+                                <span>${mem.index}</span>
+                                <span>${mem.date}</span>
+                            </div>
+                            <div class="aspect-[4/5] overflow-hidden bg-ink relative">
+                                ${visualBlock}
+                            </div>
+                        </div>
+                        <div class="p-5">
+                            <h3 class="text-lg font-bold tracking-tight uppercase text-paper mb-2">${mem.title}</h3>
+                            <p class="text-xs text-paper/80 leading-relaxed mb-4">${mem.shortDesc}</p>
+                            <span class="inline-block text-[11px] uppercase tracking-[0.2em] text-paper font-semibold border-b border-paper/40 group-hover:border-paper pb-0.5">
+                                Baca Catatan →
+                            </span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('.memory-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const idx = parseInt(card.getAttribute('data-mem-idx'), 10);
+                    openMemoryModal(idx);
+                });
+            });
+        }
+
+        function openMemoryModal(idx) {
+            const mem = appState.memories[idx];
+            if (!mem) return;
+
+            const modal = document.getElementById('memory-modal');
+            const imgEl = document.getElementById('modal-mem-img');
+            const qEl = document.getElementById('modal-mem-question');
+
+            document.getElementById('modal-mem-index').textContent = mem.index;
+            document.getElementById('modal-mem-date').textContent = mem.date;
+            document.getElementById('modal-mem-title').textContent = mem.title;
+            document.getElementById('modal-mem-desc').textContent = mem.fullDesc;
+
+            const imgSrc = normalizeImageUrl(mem.image);
+            if (mem.isQuestionMark || !imgSrc) {
+                imgEl.classList.add('hidden');
+                qEl.classList.remove('hidden');
+                qEl.classList.add('flex');
+            } else {
+                qEl.classList.add('hidden');
+                qEl.classList.remove('flex');
+                imgEl.classList.remove('hidden');
+                imgEl.src = imgSrc;
+                imgEl.onerror = () => {
+                    imgEl.src = `https://placehold.co/1200x750/121010/FAF3F3?text=${encodeURIComponent(mem.index)}`;
+                };
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        /**
+         * Render Matriks 24 Bulan, 24 Alasan
+         */
+        function renderReasons() {
+            const grid = document.getElementById('reasons-grid');
+            if (!grid) return;
+
+            grid.innerHTML = appState.reasons.map((reason, idx) => {
+                const num = String(idx + 1).padStart(2, '0');
+                return `
+                    <div class="reason-card perspective-1000 h-44 sm:h-48 cursor-pointer select-none" data-flipped="false">
+                        <div class="reason-inner relative w-full h-full transition-transform duration-500 transform-style-3d">
+                            <!-- Sisi Depan -->
+                            <div class="backface-hidden absolute inset-0 border border-paper/20 bg-ink hover:border-crimson p-4 flex flex-col justify-between transition-colors">
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-paper/50">Month</span>
+                                <span class="text-3xl sm:text-4xl font-bold tracking-tighter text-paper">${num}</span>
+                                <span class="text-[10px] uppercase tracking-[0.18em] text-crimson-200">Tap to read</span>
+                            </div>
+                            <!-- Sisi Belakang -->
+                            <div class="backface-hidden rotate-y-180 absolute inset-0 bg-crimson text-paper p-4 flex flex-col justify-between border border-paper/30">
+                                <span class="text-[10px] uppercase tracking-[0.2em] text-paper/75 font-semibold">${num} / 24</span>
+                                <p class="text-xs leading-relaxed font-normal text-paper">${reason}</p>
+                                <span class="text-[9px] uppercase tracking-[0.18em] text-paper/60">Archived</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('.reason-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const isFlipped = card.getAttribute('data-flipped') === 'true';
+                    const inner = card.querySelector('.reason-inner');
+                    card.setAttribute('data-flipped', String(!isFlipped));
+                    if (!isFlipped) {
+                        inner.classList.add('rotate-y-180');
+                    } else {
+                        inner.classList.remove('rotate-y-180');
+                    }
+                });
+            });
+        }
+
+        /**
+         * Render 3 Kartu Hak Istimewa / Voucher
+         */
+        function renderVouchers() {
+            const grid = document.getElementById('vouchers-grid');
+            if (!grid) return;
+
+            grid.innerHTML = appState.vouchers.map((v, idx) => `
+                <div class="border ${v.claimed ? 'border-paper bg-ink text-paper' : 'border-paper/30 bg-crimson-600/35 text-paper'} p-7 sm:p-8 flex flex-col justify-between transition-all duration-300">
+                    <div>
+                        <div class="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] ${v.claimed ? 'text-crimson-200' : 'text-paper/70'} pb-4 mb-6 border-b border-paper/15">
+                            <span>${v.code}</span>
+                            <span>${v.claimed ? 'Activated' : 'Available'}</span>
+                        </div>
+                        <h3 class="text-2xl font-bold tracking-tight uppercase mb-3">${v.title}</h3>
+                        <p class="text-xs sm:text-sm text-paper/80 leading-relaxed mb-8">${v.desc}</p>
+                    </div>
+                    <button data-voucher-idx="${idx}" class="btn-claim-voucher w-full py-3.5 text-xs uppercase tracking-[0.2em] font-semibold transition-colors cursor-pointer ${
+                        v.claimed
+                            ? 'border border-paper/35 text-paper hover:bg-paper/10'
+                            : 'bg-paper text-crimson hover:bg-white'
+                    }">
+                        ${v.claimed ? 'Sudah Diaktifkan ✓' : 'Aktifkan Hak Ini'}
+                    </button>
+                </div>
+            `).join('');
+
+            grid.querySelectorAll('.btn-claim-voucher').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-voucher-idx'), 10);
+                    appState.vouchers[idx].claimed = !appState.vouchers[idx].claimed;
+                    renderVouchers();
+                    if (appState.vouchers[idx].claimed) {
+                        showToast(`Hak "${appState.vouchers[idx].title}" diaktifkan`);
+                        triggerAmbientPulse();
+                    } else {
+                        showToast('Status hak istimewa dikembalikan');
+                    }
+                });
+            });
+        }
+
+        /**
+         * Sinkronisasi Teks Tampilan dengan State
+         */
+        function syncTextContent() {
+            const navNames = document.getElementById('nav-couple-names');
+            const displayDate = document.getElementById('display-start-date');
+            const heroPartner = document.getElementById('hero-partner-name');
+            const envelopeTo = document.getElementById('envelope-to');
+            const letterHeading = document.getElementById('letter-heading');
+            const letterContent = document.getElementById('letter-content');
+            const letterSender = document.getElementById('letter-sender');
+
+            if (navNames) navNames.textContent = `${appState.myName} & ${appState.partnerName}`;
+            if (displayDate) displayDate.textContent = formatIndoDate(appState.startDate);
+            if (heroPartner) heroPartner.textContent = appState.partnerName;
+            if (envelopeTo) envelopeTo.textContent = appState.partnerName;
+            if (letterHeading) letterHeading.textContent = `Selamat 2 Tahun, ${appState.partnerName}`;
+            if (letterContent) letterContent.textContent = appState.letterBody;
+            if (letterSender) letterSender.textContent = appState.myName;
+        }
+
+        /**
+         * Modal Edit Data & Unduh HTML
+         */
+        function openSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            document.getElementById('input-my-name').value = appState.myName;
+            document.getElementById('input-partner-name').value = appState.partnerName;
+            document.getElementById('input-start-date').value = appState.startDate;
+            document.getElementById('input-letter-body').value = appState.letterBody;
+
+            const photoList = document.getElementById('photo-upload-list');
+            photoList.innerHTML = appState.memories.map((mem, idx) => `
+                <div class="p-3.5 bg-white border border-ink/15 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-semibold text-ink">
+                        <span>${mem.index} — ${mem.title}</span>
+                        <label class="text-crimson underline cursor-pointer">
+                            Pilih File Foto
+                            <input type="file" accept="image/*" data-file-idx="${idx}" class="hidden input-mem-file">
+                        </label>
+                    </div>
+                    <input type="text" data-url-idx="${idx}" value="${mem.image}" placeholder="Atau tempel link URL foto (Google Drive / Imgur)" class="input-mem-url w-full px-3 py-2 text-xs bg-paper/50 border border-ink/20 focus:outline-none focus:border-crimson text-ink">
+                </div>
+            `).join('');
+
+            photoList.querySelectorAll('.input-mem-file').forEach(fileInput => {
+                fileInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const idx = parseInt(fileInput.getAttribute('data-file-idx'), 10);
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const urlInput = photoList.querySelector(`.input-mem-url[data-url-idx="${idx}"]`);
+                        if (urlInput) urlInput.value = ev.target.result;
+                        showToast(`Foto "${appState.memories[idx].title}" siap disimpan`);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function saveSettingsFromModal() {
+            const myName = document.getElementById('input-my-name').value.trim();
+            const partnerName = document.getElementById('input-partner-name').value.trim();
+            const startDate = document.getElementById('input-start-date').value;
+            const letterBody = document.getElementById('input-letter-body').value.trim();
+
+            if (myName) appState.myName = myName;
+            if (partnerName) appState.partnerName = partnerName;
+            if (startDate) appState.startDate = startDate;
+            if (letterBody) appState.letterBody = letterBody;
+
+            document.querySelectorAll('.input-mem-url').forEach(input => {
+                const idx = parseInt(input.getAttribute('data-url-idx'), 10);
+                const val = input.value.trim();
+                appState.memories[idx].image = val;
+                appState.memories[idx].isQuestionMark = val === '';
+            });
+
+            syncTextContent();
+            renderMemories();
+            updateCounter();
+            closeSettingsModal();
+            showToast('Perubahan berhasil disimpan');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function downloadStandaloneHtml() {
+            try {
+                const serializedState = JSON.stringify(appState);
+                let docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                docHtml = docHtml.replace(
+                    /const appState = \{[\s\S]*?\n        \};/,
+                    `const appState = ${serializedState};`
+                );
+                const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `2nd_Anniversary_${appState.partnerName.replace(/\s+/g, '_')}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('File HTML siap kirim berhasil diunduh');
+            } catch (err) {
+                showToast('Gagal mengunduh file HTML');
+            }
+        }
+
+        /**
+         * Efek Partikel Cahaya Minimalis pada Canvas
+         */
+        let particles = [];
+        function initAmbientCanvas() {
+            const canvas = document.getElementById('ambient-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            for (let i = 0; i < 24; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 1.8 + 0.6,
+                    vx: (Math.random() - 0.5) * 0.25,
+                    vy: -Math.random() * 0.35 - 0.1,
+                    alpha: Math.random() * 0.35 + 0.1
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    if (p.burst) {
+                        p.alpha -= 0.012;
+                        if (p.alpha <= 0) {
+                            particles.splice(i, 1);
+                            continue;
+                        }
+                    } else {
+                        if (p.y < -10) p.y = canvas.height + 10;
+                        if (p.x < -10) p.x = canvas.width + 10;
+                        if (p.x > canvas.width + 10) p.x = -10;
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(250, 243, 243, ${p.alpha})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function triggerAmbientPulse() {
+            const canvas = document.getElementById('ambient-canvas');
+            if (!canvas) return;
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            for (let i = 0; i < 36; i++) {
+                const angle = (Math.PI * 2 * i) / 36;
+                const speed = Math.random() * 3.5 + 1.5;
+                particles.push({
+                    x: cx,
+                    y: cy,
+                    r: Math.random() * 2.5 + 1,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 0.85,
+                    burst: true
+                });
+            }
+        }
+
+        /**
+         * Inisialisasi Event Listeners saat halaman dimuat
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            syncTextContent();
+            renderMemories();
+            renderReasons();
+            renderVouchers();
+            updateCounter();
+            setInterval(updateCounter, 1000);
+            initAmbientCanvas();
+
+            // Layar Pembuka
+            const welcomeGate = document.getElementById('welcome-gate');
+            const btnOpenExp = document.getElementById('btn-open-experience');
+            if (btnOpenExp && welcomeGate) {
+                btnOpenExp.addEventListener('click', () => {
+                    welcomeGate.classList.add('opacity-0', 'pointer-events-none');
+                    toggleAmbientMusic(true);
+                    triggerAmbientPulse();
+                    setTimeout(() => {
+                        welcomeGate.style.display = 'none';
+                    }, 700);
+                });
+            }
+
+            // Kontrol Audio
+            const btnMusic = document.getElementById('btn-toggle-music');
+            if (btnMusic) {
+                btnMusic.addEventListener('click', () => toggleAmbientMusic(false));
+            }
+
+            // Tombol Sinyal Hangat
+            const btnCelebrate = document.getElementById('btn-celebrate');
+            if (btnCelebrate) {
+                btnCelebrate.addEventListener('click', () => {
+                    triggerAmbientPulse();
+                    showToast(`Sinyal hangat terkirim untuk ${appState.partnerName}`);
+                });
+            }
+
+            // Matriks 24 Alasan: Buka Acak & Buka Semua
+            const btnRandomReason = document.getElementById('btn-random-reason');
+            if (btnRandomReason) {
+                btnRandomReason.addEventListener('click', () => {
+                    const unflipped = Array.from(document.querySelectorAll('.reason-card[data-flipped="false"]'));
+                    if (unflipped.length === 0) {
+                        showToast('Semua 24 alasan sudah terbuka');
+                        return;
+                    }
+                    const chosen = unflipped[Math.floor(Math.random() * unflipped.length)];
+                    chosen.click();
+                    chosen.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            }
+
+            const btnRevealAll = document.getElementById('btn-reveal-all');
+            if (btnRevealAll) {
+                btnRevealAll.addEventListener('click', () => {
+                    document.querySelectorAll('.reason-card[data-flipped="false"]').forEach(card => {
+                        card.click();
+                    });
+                    showToast('Seluruh 24 alasan telah dibuka');
+                });
+            }
+
+            // Amplop Surat Rahasia
+            const envClosed = document.getElementById('envelope-closed');
+            const envOpened = document.getElementById('envelope-opened');
+            const btnCloseLetter = document.getElementById('btn-close-letter');
+            const btnLetterHearts = document.getElementById('btn-letter-hearts');
+
+            if (envClosed && envOpened) {
+                envClosed.addEventListener('click', () => {
+                    envClosed.classList.add('hidden');
+                    envOpened.classList.remove('hidden');
+                    triggerAmbientPulse();
+                });
+            }
+            if (btnCloseLetter && envClosed && envOpened) {
+                btnCloseLetter.addEventListener('click', () => {
+                    envOpened.classList.add('hidden');
+                    envClosed.classList.remove('hidden');
+                });
+            }
+            if (btnLetterHearts) {
+                btnLetterHearts.addEventListener('click', () => {
+                    triggerAmbientPulse();
+                    showToast(`Peluk hangat terkirim untuk ${appState.partnerName}`);
+                });
+            }
+
+            // Modal Detail Kenangan
+            const memModal = document.getElementById('memory-modal');
+            const btnCloseMem = document.getElementById('btn-close-mem-modal');
+            if (btnCloseMem && memModal) {
+                btnCloseMem.addEventListener('click', () => {
+                    memModal.classList.add('hidden');
+                    memModal.classList.remove('flex');
+                });
+                memModal.addEventListener('click', (e) => {
+                    if (e.target === memModal) {
+                        memModal.classList.add('hidden');
+                        memModal.classList.remove('flex');
+                    }
+                });
+            }
+
+            // Modal Edit Data
+            const btnOpenSettings = document.getElementById('btn-open-settings');
+            const btnCloseSettings = document.getElementById('btn-close-settings');
+            const btnCancelSettings = document.getElementById('btn-cancel-settings');
+            const btnSaveSettings = document.getElementById('btn-save-settings');
+            const btnDownloadHtml = document.getElementById('btn-download-html');
+
+            if (btnOpenSettings) btnOpenSettings.addEventListener('click', openSettingsModal);
+            if (btnCloseSettings) btnCloseSettings.addEventListener('click', closeSettingsModal);
+            if (btnCancelSettings) btnCancelSettings.addEventListener('click', closeSettingsModal);
+            if (btnSaveSettings) btnSaveSettings.addEventListener('click', saveSettingsFromModal);
+            if (btnDownloadHtml) btnDownloadHtml.addEventListener('click', downloadStandaloneHtml);
+        });
+    </script>
+</body>
+</html>
